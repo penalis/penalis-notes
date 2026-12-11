@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Penalis Notes
- * Plugin URI:        https://github.com/erlandv/penalis-notes
+ * Plugin URI:        https://github.com/penalis/penalis-notes
  * Description:       Internal sticky notes collaboration plugin for the Penalis team (Administrators & Editors) across wp-admin.
  * Version:           1.0.0
  * Requires at least: 6.4
