@@ -4,7 +4,7 @@ Orientation for AI agents working on **Penalis Notes** (`penalis-notes`). Read t
 
 ---
 
-## 1. Product Goal & Design Philosophy
+## 1. Overview & Language Convention
 
 Penalis Notes is an internal WordPress plugin built for the Penalis team: **Senator Penalis** (Administrators and Editors, i.e. users with `edit_others_posts`). It lets staff place contextual sticky notes on any `wp-admin` screen to coordinate editorial reviews (`penalis-platform`), community events (`penalis-event`), and day-to-day site operations.
 
@@ -13,7 +13,7 @@ Guiding principles:
 1. **Sticky notes only.** One note format: a draggable card pinned to a `wp-admin` URL. Do not add element-anchored notes, inline banners, threaded replies, `@mentions`, email notifications, or rich-text editors unless Erland explicitly asks.
 2. **Team-first collaboration.** Public notes belong to the whole team: any Senator may edit, move, change privacy, or delete them. Private notes belong only to their author.
 3. **Stay out of the writing canvas.** Never load sticky note UI on Block Editor (Gutenberg) screens.
-4. **Boring, legible technology.** PHP 8.1+ with `declare(strict_types=1)`, WordPress core APIs, vanilla JS (ES5-style IIFEs, no modules), and plain CSS. No build step, npm, or external runtime dependencies (Composer is used for dev-only WPCS checks).
+4. **Boring, legible technology.** PHP 8.2+ with `declare(strict_types=1)`, WordPress core APIs, Profile A WordPress coding standards (`phpcs.xml.dist`), vanilla JS (ES5-style IIFEs, no modules), and plain CSS. No frontend build step, npm, or external runtime dependencies (Composer is used for dev-only WPCS checks).
 5. **Non-destructive by default.** Activation and upgrades never delete data. Uninstall removes data only when explicitly opted in.
 
 ### Language Convention
@@ -31,6 +31,9 @@ penalis-notes/
 ├── license.txt                                  # GPL-2.0-or-later
 ├── readme.txt                                   # WordPress readme (Stable tag + Changelog)
 ├── README.md                                    # Human-facing overview (mirrors other Penalis repos)
+├── CLAUDE.md                                    # Symlink -> AGENTS.md
+├── composer.json                                # Dev-only WPCS / test script runner
+├── phpcs.xml.dist                               # Profile A WPCS configuration
 ├── includes/
 │   ├── class-penalis-notes-activator.php        # Table creation, default settings, DB_VERSION upgrades
 │   ├── class-penalis-notes-settings.php         # Settings defaults/sanitization + note type registry
@@ -46,6 +49,7 @@ penalis-notes/
 │   ├── js/notes.js                              # Sticky note runtime (render, drag, create/edit, visibility)
 │   └── js/admin-page.js                         # All Notes console + Settings form (REST-driven)
 ├── tests/run-tests.php                          # Plain-PHP unit tests with minimal WP stubs
+├── .github/workflows/ci.yml                     # PR/push PHP 8.2 syntax, WPCS, JS lint, unit tests
 └── .github/workflows/release.yml                # Tag-triggered verify → ZIP → GitHub Releases
 ```
 
@@ -203,7 +207,7 @@ Register it in `Penalis_Notes_REST::register_routes()` under `penalis-notes/v1` 
 
 ---
 
-## 9. Version Synchronization & Quality Gates
+## 9. Verification Gates & Release Checklist
 
 ### Verification (run before every commit or release)
 

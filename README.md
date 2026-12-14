@@ -28,8 +28,8 @@ Editorial and operational teams often coordinate across multiple WordPress admin
 ## Requirements
 
 - WordPress 6.4 or higher
-- PHP 8.1 or higher (tested on PHP 8.4)
-- No external dependencies required
+- PHP 8.2 or higher (tested on PHP 8.4)
+- No external runtime dependencies required (Composer is used for dev-only WPCS checks)
 
 ## Installation
 
@@ -74,11 +74,27 @@ Go to **Settings → Penalis Notes** (`options-general.php?page=penalis-notes-se
 - Note bodies use plain text with automatic URL linking rather than rich HTML formatting
 - Per-page matching relies on the normalized `wp-admin` path and query string, so notes placed on query-specific screens appear only on matching URLs
 
-## Documentation & Release
+## Development & Quality Checks
+
+```bash
+# Install WPCS dev tooling (PHPCS)
+composer install
+
+# Run Profile A WPCS checks + PHP unit tests
+composer check
+
+# PHP syntax lint across shipped & test PHP files
+find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+# Validate vanilla JS syntax
+node --check assets/js/notes.js assets/js/admin-page.js
+```
+
+## Documentation
 
 - [Agent & Developer Orientation](./AGENTS.md) — architecture conventions, security invariants, and verification gates
 - [Changelog](./readme.txt) — release history in WordPress `readme.txt` format
-- [Release Workflow](./.github/workflows/release.yml) — pushing a `vX.Y.Z` tag validates versions, runs `php -l`, `node --check`, and `php tests/run-tests.php`, builds `penalis-notes-X.Y.Z.zip` (+ `.sha256`), and publishes a GitHub Release
+- [Release Workflow](./.github/workflows/release.yml) — pushing a `vX.Y.Z` tag validates versions, runs `php -l`, `composer lint`, `node --check`, and `php tests/run-tests.php`, builds `penalis-notes-X.Y.Z.zip` (+ `.sha256`), and publishes a GitHub Release
 
 ## License
 
