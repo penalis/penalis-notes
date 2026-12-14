@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * REST API controller for Penalis Notes (`penalis-notes/v1`).
+ */
 class Penalis_Notes_REST {
 
 	public const REST_NS = 'penalis-notes/v1';
@@ -247,8 +250,11 @@ class Penalis_Notes_REST {
 	/**
 	 * Permission callback for modifying an existing note.
 	 *
+	/**
+	 * Permission callback for viewing, editing, moving, or deleting a specific note.
 	 * Notes private to another user return 404 to prevent existence leakage.
 	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 * @return bool|WP_Error
 	 */
 	public function check_modify_permission( WP_REST_Request $request ) {
@@ -277,6 +283,8 @@ class Penalis_Notes_REST {
 
 	/**
 	 * GET /notes?page_url=...
+	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 */
 	public function get_notes_by_page( WP_REST_Request $request ): WP_REST_Response {
 		$notes = Penalis_Notes_Repository::get_by_page(
@@ -290,6 +298,7 @@ class Penalis_Notes_REST {
 	/**
 	 * POST /notes
 	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function create_note( WP_REST_Request $request ) {
@@ -333,6 +342,7 @@ class Penalis_Notes_REST {
 	/**
 	 * PUT /notes/{id}
 	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function update_note( WP_REST_Request $request ) {
@@ -382,6 +392,7 @@ class Penalis_Notes_REST {
 	/**
 	 * PATCH /notes/{id}/position
 	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function update_note_position( WP_REST_Request $request ) {
@@ -406,6 +417,7 @@ class Penalis_Notes_REST {
 	/**
 	 * DELETE /notes/{id}
 	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function delete_note( WP_REST_Request $request ) {
@@ -430,6 +442,8 @@ class Penalis_Notes_REST {
 
 	/**
 	 * POST /notes/bulk-delete
+	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 */
 	public function bulk_delete_notes( WP_REST_Request $request ): WP_REST_Response {
 		$ids     = (array) $request->get_param( 'ids' );
@@ -444,6 +458,8 @@ class Penalis_Notes_REST {
 
 	/**
 	 * GET /notes/all
+	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 */
 	public function get_all_notes( WP_REST_Request $request ): WP_REST_Response {
 		$user_id = get_current_user_id();
@@ -465,6 +481,8 @@ class Penalis_Notes_REST {
 
 	/**
 	 * POST /user/visibility
+	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 */
 	public function set_user_visibility( WP_REST_Request $request ): WP_REST_Response {
 		$visible = rest_sanitize_boolean( $request->get_param( 'visible' ) );
@@ -486,6 +504,8 @@ class Penalis_Notes_REST {
 
 	/**
 	 * POST /settings
+	 *
+	 * @param WP_REST_Request $request Current REST request.
 	 */
 	public function update_settings( WP_REST_Request $request ): WP_REST_Response {
 		$params = $request->get_json_params();

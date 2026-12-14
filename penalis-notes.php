@@ -41,13 +41,13 @@ define( 'PENALIS_NOTES_URL', plugin_dir_url( __FILE__ ) );
 define( 'PENALIS_NOTES_BASENAME', plugin_basename( __FILE__ ) );
 
 spl_autoload_register(
-	static function ( string $class ): void {
+	static function ( string $class_name ): void {
 		$prefix = 'Penalis_Notes_';
-		if ( 0 !== strpos( $class, $prefix ) ) {
+		if ( 0 !== strpos( $class_name, $prefix ) ) {
 			return;
 		}
 
-		$slug = strtolower( str_replace( '_', '-', substr( $class, strlen( $prefix ) ) ) );
+		$slug = strtolower( str_replace( '_', '-', substr( $class_name, strlen( $prefix ) ) ) );
 		$file = PENALIS_NOTES_DIR . 'includes/class-penalis-notes-' . $slug . '.php';
 
 		if ( file_exists( $file ) ) {

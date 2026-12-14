@@ -38,7 +38,11 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          tools: composer:v2
           coverage: none
+
+      - name: Install PHP tooling
+        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -46,11 +50,12 @@ jobs:
           node-version: '24'
 
       # -----------------------------------------------------------------------
-      # 3. Lint PHP files and validate vanilla JS assets
+      # 3. Lint PHP files, enforce WPCS, and validate vanilla JS assets
       # -----------------------------------------------------------------------
       - name: Lint PHP files and check JS
         run: |
-          find . -name '*.php' -exec php -l {} +
+          find . -name '*.php' -not -path './vendor/*' -exec php -l {} +
+          composer lint
           node --check assets/js/notes.js assets/js/admin-page.js
 
       # -----------------------------------------------------------------------

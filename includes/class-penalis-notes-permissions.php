@@ -15,10 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Authorization policy for Penalis Notes.
+ */
 class Penalis_Notes_Permissions {
 
 	/**
 	 * Whether a user is allowed to use Penalis Notes.
+	 *
+	 * @param int|null $user_id Optional user ID; defaults to current user.
 	 */
 	public static function can_use_notes( ?int $user_id = null ): bool {
 		if ( null === $user_id ) {

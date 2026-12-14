@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Activation and schema upgrade handler for Penalis Notes.
+ */
 class Penalis_Notes_Activator {
 
 	public const DB_VERSION = '1.0.0';
@@ -43,7 +46,7 @@ class Penalis_Notes_Activator {
 		$table_name      = $wpdb->prefix . 'penalis_notes';
 		$charset_collate = $wpdb->get_charset_collate();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Idempotent custom table DDL with trusted $wpdb->prefix and charset collate.
 		$wpdb->query(
 			"CREATE TABLE IF NOT EXISTS {$table_name} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -65,6 +68,7 @@ class Penalis_Notes_Activator {
 				KEY created_at (created_at)
 			) {$charset_collate}"
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange
 	}
 
 	/**

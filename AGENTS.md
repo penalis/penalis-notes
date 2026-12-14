@@ -13,7 +13,7 @@ Guiding principles:
 1. **Sticky notes only.** One note format: a draggable card pinned to a `wp-admin` URL. Do not add element-anchored notes, inline banners, threaded replies, `@mentions`, email notifications, or rich-text editors unless Erland explicitly asks.
 2. **Team-first collaboration.** Public notes belong to the whole team: any Senator may edit, move, change privacy, or delete them. Private notes belong only to their author.
 3. **Stay out of the writing canvas.** Never load sticky note UI on Block Editor (Gutenberg) screens.
-4. **Boring, legible technology.** PHP 8.1+ with `declare(strict_types=1)`, WordPress core APIs, vanilla JS (ES5-style IIFEs, no modules), and plain CSS. No build step, Composer, npm, or external runtime dependencies.
+4. **Boring, legible technology.** PHP 8.1+ with `declare(strict_types=1)`, WordPress core APIs, vanilla JS (ES5-style IIFEs, no modules), and plain CSS. No build step, npm, or external runtime dependencies (Composer is used for dev-only WPCS checks).
 5. **Non-destructive by default.** Activation and upgrades never delete data. Uninstall removes data only when explicitly opted in.
 
 ### Language Convention
@@ -208,9 +208,9 @@ Register it in `Penalis_Notes_REST::register_routes()` under `penalis-notes/v1` 
 ### Verification (run before every commit or release)
 
 ```bash
-find . -name '*.php' -exec php -l {} +
+composer check
+find . -name '*.php' -not -path './vendor/*' -exec php -l {} +
 node --check assets/js/notes.js assets/js/admin-page.js
-php tests/run-tests.php
 ```
 
 `tests/run-tests.php` stubs the minimal WordPress functions it needs and covers path normalization, content/type sanitization, settings sanitization, and the permission matrix. Add tests alongside any change to these areas.

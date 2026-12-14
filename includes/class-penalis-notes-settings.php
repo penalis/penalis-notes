@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Settings and note type definitions for Penalis Notes.
+ */
 class Penalis_Notes_Settings {
 
 	public const OPTION_KEY = 'penalis_notes_settings';

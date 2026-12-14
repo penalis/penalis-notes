@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Database repository and URL normalization for Penalis Notes.
+ */
 class Penalis_Notes_Repository {
 
 	public const MAX_CONTENT_LENGTH = 4000;
@@ -28,6 +31,8 @@ class Penalis_Notes_Repository {
 	 *
 	 * Rejects external hosts, protocol-relative URLs, credentials (`@`), and
 	 * non-admin paths, normalizing `/wp-admin/` to `/wp-admin/index.php`.
+	 *
+	 * @param string $raw Raw admin path or URL.
 	 */
 	public static function normalize_admin_path( string $raw ): string {
 		$raw = trim( $raw );
@@ -79,6 +84,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Build a guaranteed same-site wp-admin URL from a stored relative path.
+	 *
+	 * @param string $page_url Stored admin path or URL.
 	 */
 	public static function build_admin_url( string $page_url ): string {
 		$normalized = self::normalize_admin_path( $page_url );
@@ -95,6 +102,8 @@ class Penalis_Notes_Repository {
 	/**
 	 * Fetch all notes visible to `$user_id` for a specific admin path.
 	 *
+	 * @param string $page_url Admin path or URL.
+	 * @param int    $user_id  Current user ID.
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function get_by_page( string $page_url, int $user_id ): array {
@@ -103,7 +112,7 @@ class Penalis_Notes_Repository {
 		$table      = self::table_name();
 		$normalized = self::normalize_admin_path( $page_url );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table query.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT n.*, COALESCE(NULLIF(u.display_name, ''), NULLIF(n.author_name, ''), 'Senator') AS author_name
@@ -116,6 +125,7 @@ class Penalis_Notes_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( ! is_array( $rows ) ) {
 			return array();
@@ -169,7 +179,7 @@ class Penalis_Notes_Repository {
 
 		$where_sql = implode( ' AND ', $where );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Dynamic $where_sql built from placeholder fragments paired 1:1 with $params.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*)
@@ -182,7 +192,6 @@ class Penalis_Notes_Repository {
 
 		$query_params = array_merge( $params, array( $per_page, $offset ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT n.*, COALESCE(NULLIF(u.display_name, ''), NULLIF(n.author_name, ''), 'Senator') AS author_name
@@ -195,6 +204,7 @@ class Penalis_Notes_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$items       = is_array( $rows ) ? array_map( array( __CLASS__, 'format_row' ), $rows ) : array();
 		$total_pages = max( 1, (int) ceil( $total / $per_page ) );
@@ -211,6 +221,7 @@ class Penalis_Notes_Repository {
 	/**
 	 * Summary counts of active notes visible to `$user_id`.
 	 *
+	 * @param int $user_id Current user ID.
 	 * @return array<string, int>
 	 */
 	public static function get_summary( int $user_id ): array {
@@ -218,7 +229,7 @@ class Penalis_Notes_Repository {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table summary query.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT
@@ -233,6 +244,7 @@ class Penalis_Notes_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array(
 			'total'        => (int) ( $row['total'] ?? 0 ),
@@ -245,6 +257,8 @@ class Penalis_Notes_Repository {
 	/**
 	 * Fetch recent active notes visible to `$user_id` for the WP Dashboard widget.
 	 *
+	 * @param int $user_id Current user ID.
+	 * @param int $limit   Maximum number of notes to return.
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function get_recent( int $user_id, int $limit = 5 ): array {
@@ -253,7 +267,7 @@ class Penalis_Notes_Repository {
 		$table = self::table_name();
 		$limit = min( 20, max( 1, $limit ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table recent feed query.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT n.*, COALESCE(NULLIF(u.display_name, ''), NULLIF(n.author_name, ''), 'Senator') AS author_name
@@ -267,6 +281,7 @@ class Penalis_Notes_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( ! is_array( $rows ) ) {
 			return array();
@@ -278,6 +293,7 @@ class Penalis_Notes_Repository {
 	/**
 	 * Find a single note by ID.
 	 *
+	 * @param int $id Note ID.
 	 * @return array<string, mixed>|null
 	 */
 	public static function find( int $id ): ?array {
@@ -285,7 +301,7 @@ class Penalis_Notes_Repository {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table lookup by primary key.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT n.*, COALESCE(NULLIF(u.display_name, ''), NULLIF(n.author_name, ''), 'Senator') AS author_name
@@ -296,6 +312,7 @@ class Penalis_Notes_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return is_array( $row ) ? self::format_row( $row ) : null;
 	}
@@ -326,6 +343,7 @@ class Penalis_Notes_Repository {
 		$pos_y     = self::clamp_pos_y( (float) ( $data['pos_y'] ?? 80 ) );
 		$now       = current_time( 'mysql' );
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom notes table insert.
 		$inserted = $wpdb->insert(
 			self::table_name(),
 			array(
@@ -383,6 +401,7 @@ class Penalis_Notes_Repository {
 			$formats[]            = '%d';
 		}
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table update.
 		$updated = $wpdb->update(
 			self::table_name(),
 			$fields,
@@ -401,11 +420,15 @@ class Penalis_Notes_Repository {
 	/**
 	 * Update sticky note position coordinates.
 	 *
+	 * @param int   $id    Note ID.
+	 * @param float $pos_x Horizontal percentage position.
+	 * @param float $pos_y Vertical pixel offset.
 	 * @return array<string, mixed>|null
 	 */
 	public static function update_position( int $id, float $pos_x, float $pos_y ): ?array {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table position update.
 		$updated = $wpdb->update(
 			self::table_name(),
 			array(
@@ -427,6 +450,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Delete a single note by ID.
+	 *
+	 * @param int $id Note ID.
 	 */
 	public static function delete( int $id ): bool {
 		global $wpdb;
@@ -467,10 +492,14 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Preserve display_name snapshot when a WordPress user is deleted.
+	 *
+	 * @param int    $user_id      Deleted user ID.
+	 * @param string $display_name User display name snapshot.
 	 */
 	public static function preserve_author_name( int $user_id, string $display_name ): void {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom notes table snapshot update on user deletion.
 		$wpdb->update(
 			self::table_name(),
 			array( 'author_name' => substr( sanitize_text_field( $display_name ), 0, 191 ) ),
@@ -482,6 +511,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Sanitize plain-text note content with newline preservation.
+	 *
+	 * @param string $content Raw note content.
 	 */
 	public static function sanitize_content( string $content ): string {
 		$clean = sanitize_textarea_field( $content );
@@ -493,6 +524,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Validate note_type against allowed types.
+	 *
+	 * @param string $note_type Raw note type key.
 	 */
 	public static function sanitize_note_type( string $note_type ): string {
 		$key     = sanitize_key( $note_type );
@@ -502,6 +535,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Clamp horizontal percentage to [0, 100].
+	 *
+	 * @param float $pos_x Horizontal percentage position.
 	 */
 	private static function clamp_pos_x( float $pos_x ): float {
 		return max( 0.0, min( 100.0, $pos_x ) );
@@ -509,6 +544,8 @@ class Penalis_Notes_Repository {
 
 	/**
 	 * Clamp vertical pixel offset to >= 0.
+	 *
+	 * @param float $pos_y Vertical pixel offset.
 	 */
 	private static function clamp_pos_y( float $pos_y ): float {
 		return max( 0.0, $pos_y );

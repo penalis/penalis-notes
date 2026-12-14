@@ -14,16 +14,16 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-$settings = get_option( 'penalis_notes_settings', array() );
-if ( ! is_array( $settings ) || empty( $settings['delete_on_uninstall'] ) ) {
+$penalis_notes_settings = get_option( 'penalis_notes_settings', array() );
+if ( ! is_array( $penalis_notes_settings ) || empty( $penalis_notes_settings['delete_on_uninstall'] ) ) {
 	return;
 }
 
 global $wpdb;
 
-$table_name = $wpdb->prefix . 'penalis_notes';
+$penalis_notes_table_name = $wpdb->prefix . 'penalis_notes';
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange
-$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
+$wpdb->query( "DROP TABLE IF EXISTS {$penalis_notes_table_name}" );
 
 delete_option( 'penalis_notes_settings' );
 delete_option( 'penalis_notes_db_version' );

@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Admin asset loader and WP Admin Bar controls for Penalis Notes.
+ */
 class Penalis_Notes_Loader {
 
 	/**
@@ -23,6 +26,8 @@ class Penalis_Notes_Loader {
 
 	/**
 	 * Enqueue sticky notes and management page assets inside wp-admin.
+	 *
+	 * @param string $hook Current admin page hook suffix.
 	 */
 	public function enqueue_assets( string $hook ): void {
 		if ( ! Penalis_Notes_Permissions::can_use_notes() || self::is_block_editor_screen( $hook ) ) {
@@ -158,6 +163,8 @@ class Penalis_Notes_Loader {
 
 	/**
 	 * Determine whether the current screen is the Block Editor.
+	 *
+	 * @param string $hook Optional admin page hook suffix.
 	 */
 	private static function is_block_editor_screen( string $hook = '' ): bool {
 		if ( '' !== $hook && ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
@@ -174,6 +181,8 @@ class Penalis_Notes_Loader {
 
 	/**
 	 * Determine whether the current admin page belongs to Penalis Notes management/settings.
+	 *
+	 * @param string $hook Current admin page hook suffix.
 	 */
 	private static function is_management_screen( string $hook ): bool {
 		return false !== strpos( $hook, Penalis_Notes_Admin::PAGE_SLUG );
@@ -182,6 +191,7 @@ class Penalis_Notes_Loader {
 	/**
 	 * Resolve user-level visibility preference, falling back to global default.
 	 *
+	 * @param int                  $user_id  User ID.
 	 * @param array<string, mixed> $settings Plugin settings.
 	 */
 	private static function is_user_notes_visible( int $user_id, array $settings ): bool {

@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Admin management & settings pages for Penalis Notes.
+ */
 class Penalis_Notes_Admin {
 
 	public const PAGE_SLUG          = 'penalis-notes';
@@ -93,6 +96,8 @@ class Penalis_Notes_Admin {
 
 	/**
 	 * Render shared tabbed admin page header and mount container for JS.
+	 *
+	 * @param string $active_tab Active tab slug (`notes` or `settings`).
 	 */
 	private function render_shell( string $active_tab ): void {
 		$notes_url    = admin_url( 'tools.php?page=' . self::PAGE_SLUG );

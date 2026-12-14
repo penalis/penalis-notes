@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * WordPress Dashboard widget — Penalis Notes active notes overview.
+ */
 class Penalis_Notes_Dashboard_Widget {
 
 	/**
@@ -38,6 +41,8 @@ class Penalis_Notes_Dashboard_Widget {
 
 	/**
 	 * Enqueue compact scoped CSS on `/wp-admin/index.php` only.
+	 *
+	 * @param string $hook Current admin page hook suffix.
 	 */
 	public function enqueue_styles( string $hook ): void {
 		if ( 'index.php' !== $hook || ! Penalis_Notes_Permissions::can_use_notes() || ! function_exists( 'wp_add_inline_style' ) ) {
@@ -79,14 +84,14 @@ class Penalis_Notes_Dashboard_Widget {
 	 * Render the dashboard widget body.
 	 */
 	public function render(): void {
-		$user_id   = get_current_user_id();
-		$summary   = Penalis_Notes_Repository::get_summary( $user_id );
-		$recent    = Penalis_Notes_Repository::get_recent( $user_id, 5 );
-		$types     = Penalis_Notes_Settings::get_note_types();
-		$all_url   = admin_url( 'tools.php?page=' . Penalis_Notes_Admin::PAGE_SLUG );
-		$imp_url   = add_query_arg( 'note_type', 'important', $all_url );
-		$priv_url  = add_query_arg( 'visibility', 'private', $all_url );
-		$set_url   = admin_url( 'options-general.php?page=' . Penalis_Notes_Admin::SETTINGS_PAGE_SLUG );
+		$user_id  = get_current_user_id();
+		$summary  = Penalis_Notes_Repository::get_summary( $user_id );
+		$recent   = Penalis_Notes_Repository::get_recent( $user_id, 5 );
+		$types    = Penalis_Notes_Settings::get_note_types();
+		$all_url  = admin_url( 'tools.php?page=' . Penalis_Notes_Admin::PAGE_SLUG );
+		$imp_url  = add_query_arg( 'note_type', 'important', $all_url );
+		$priv_url = add_query_arg( 'visibility', 'private', $all_url );
+		$set_url  = admin_url( 'options-general.php?page=' . Penalis_Notes_Admin::SETTINGS_PAGE_SLUG );
 		?>
 		<div class="pn-dw-grid">
 			<a class="pn-dw-kpi" href="<?php echo esc_url( $all_url ); ?>">

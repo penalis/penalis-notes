@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<ruleset name="Penalis Notes">
+	<description>WordPress coding standards for the Penalis Notes plugin.</description>
+
+	<file>penalis-notes.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<rule ref="WordPress">
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="penalis-notes"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="penalis_notes"/>
+				<element value="Penalis_Notes"/>
+				<element value="PENALIS_NOTES"/>
+			</property>
+		</properties>
+	</rule>
+
+	<config name="minimum_supported_wp_version" value="6.0"/>
+	<config name="testVersion" value="8.2-"/>
+</ruleset>
