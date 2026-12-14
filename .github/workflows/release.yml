@@ -6,6 +6,10 @@ on:
     tags:
       - 'v*'
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Build plugin ZIP and create GitHub Release
@@ -19,7 +23,7 @@ jobs:
       # 1. Checkout the tagged commit
       # -----------------------------------------------------------------------
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # -----------------------------------------------------------------------
       # 2. Extract version number from the tag (strips the leading "v") and
@@ -47,7 +51,13 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.2'
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
 
       - name: Run verification checks
         run: |
@@ -86,6 +96,11 @@ jobs:
             zip -r "${GITHUB_WORKSPACE}/${ZIP_NAME}" "${PLUGIN_SLUG}/"
           )
 
+          if unzip -Z1 "${ZIP_NAME}" | grep -qE '^penalis-notes/(tests|\.github|\.git|\.editorconfig|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md)'; then
+            echo "::error::Development files leaked into the ZIP."
+            exit 1
+          fi
+
           sha256sum "${ZIP_NAME}" > "${ZIP_NAME}.sha256"
           rm -rf "$STAGE_DIR"
 
@@ -96,7 +111,7 @@ jobs:
       # 5. Create a GitHub Release and attach the ZIP + checksum as assets
       # -----------------------------------------------------------------------
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: "v${{ steps.version.outputs.VERSION }}"
           tag_name: "${{ github.ref_name }}"

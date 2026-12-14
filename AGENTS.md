@@ -1,6 +1,6 @@
 # AGENTS.md — Penalis Notes
 
-Orientation for AI agents working on **Penalis Notes** (`penalis-notes`). Read this file before editing anything in this repository. Workspace-level rules (local/production environments, Git and release gates) live in `/home/erland/penalis/AGENTS.md` and still apply.
+Orientation for AI agents working on **Penalis Notes** (`penalis-notes`). Read this file before editing anything in this repository. Workspace-level rules (local/production environments, Git and release gates) live in the workspace root `AGENTS.md` and still apply.
 
 ---
 
