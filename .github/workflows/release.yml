@@ -15,6 +15,10 @@ jobs:
     name: Build plugin ZIP and create GitHub Release
     runs-on: ubuntu-latest
 
+    outputs:
+      version: ${{ steps.version.outputs.VERSION }}
+      zip_name: ${{ steps.build.outputs.zip_name }}
+
     permissions:
       contents: write  # required to create releases and upload assets
 
@@ -33,7 +37,9 @@ jobs:
       - name: Extract and verify version
         id: version
         run: |
+          set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
 
           PLUGIN_VER=$(grep -E '^\s*\*\s*Version:' penalis-notes.php | head -n1 | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')
@@ -44,6 +50,8 @@ jobs:
             echo "::error::Version mismatch: tag=$VERSION, plugin=$PLUGIN_VER, constant=$CONST_VER, readme=$README_VER"
             exit 1
           fi
+
+          grep -Fx "= ${VERSION} =" readme.txt
 
       # -----------------------------------------------------------------------
       # 3. Set up PHP and run syntax + unit test verification gates
@@ -64,6 +72,7 @@ jobs:
           find . -name '*.php' -exec php -l {} +
           node --check assets/js/notes.js assets/js/admin-page.js
           php tests/run-tests.php
+          bash -n scripts/deploy-release.sh
 
       # -----------------------------------------------------------------------
       # 4. Build the distributable ZIP and SHA-256 checksum
@@ -96,7 +105,7 @@ jobs:
             zip -r "${GITHUB_WORKSPACE}/${ZIP_NAME}" "${PLUGIN_SLUG}/"
           )
 
-          if unzip -Z1 "${ZIP_NAME}" | grep -qE '^penalis-notes/(tests|\.github|\.git|\.editorconfig|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md)'; then
+          if unzip -Z1 "${ZIP_NAME}" | grep -qE '^penalis-notes/(tests|scripts|docs|\.github|\.git|\.editorconfig|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|composer\.json|composer\.lock|phpcs\.xml\.dist|vendor)'; then
             echo "::error::Development files leaked into the ZIP."
             exit 1
           fi
@@ -126,3 +135,87 @@ jobs:
             ${{ steps.build.outputs.sha_name }}
           draft: false
           prerelease: false
+
+      # -----------------------------------------------------------------------
+      # 6. Hand the validated ZIP off to the production deploy job
+      # -----------------------------------------------------------------------
+      - name: Upload release ZIP artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: penalis-notes-release-zip
+          path: ${{ steps.build.outputs.zip_name }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Production deployment to VPS via locked atomic symlink swap.
+  #
+  # Runs only after the release job passes every check and publishes the ZIP.
+  # Uses the isolated SSH account and server paths configured in the
+  # `production` GitHub Environment secrets.
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to production VPS
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://penalis.com/
+    concurrency:
+      group: penalis-notes-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout deployment script from the tagged commit
+      # -----------------------------------------------------------------------
+      - name: Checkout deployment script
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # 2. Download the verified release ZIP artifact
+      # -----------------------------------------------------------------------
+      - name: Download release ZIP artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: penalis-notes-release-zip
+
+      # -----------------------------------------------------------------------
+      # 3. Upload ZIP via SCP and execute atomic deploy + health check on VPS
+      # -----------------------------------------------------------------------
+      - name: Upload and atomically deploy release on VPS
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          ZIP_NAME: ${{ needs.release.outputs.zip_name }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          REMOTE_BASE: ${{ secrets.REMOTE_BASE }}
+          POST_DEPLOY_CMD: ${{ secrets.POST_DEPLOY_CMD }}
+        run: |
+          set -euo pipefail
+          REMOTE_BASE="${REMOTE_BASE%/}"
+          if [[ ! "$REMOTE_BASE" =~ ^/[A-Za-z0-9._/-]+$ || "$REMOTE_BASE" == *..* || ! "$POST_DEPLOY_CMD" =~ ^/[A-Za-z0-9._/-]+$ || "$POST_DEPLOY_CMD" == *..* ]]; then
+            echo '::error::Configure valid absolute REMOTE_BASE and POST_DEPLOY_CMD paths in the production environment.'
+            exit 1
+          fi
+          if [[ -z "$SSH_PRIVATE_KEY" || -z "$SSH_KNOWN_HOSTS" || ! "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ || ! "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ || ! "$SSH_PORT" =~ ^[0-9]+$ ]]; then
+            echo '::error::Configure the SSH credentials, pinned host key, host, port, and user in the production environment.'
+            exit 1
+          fi
+          [[ -f "$ZIP_NAME" ]]
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/penalis-notes-ssh.XXXXXX")"
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          options=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=10)
+          archive=".incoming-${VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.zip"
+          scp "${options[@]}" -P "$SSH_PORT" "$ZIP_NAME" "${SSH_USER}@${SSH_HOST}:${REMOTE_BASE}/releases/penalis-notes/${archive}"
+          remote_command="$(printf 'bash -s -- %q %q %q %q' "$VERSION" "$REMOTE_BASE" "$POST_DEPLOY_CMD" "$archive")"
+          ssh "${options[@]}" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "$remote_command" < scripts/deploy-release.sh

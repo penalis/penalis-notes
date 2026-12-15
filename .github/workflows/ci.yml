@@ -57,6 +57,7 @@ jobs:
           find . -name '*.php' -not -path './vendor/*' -exec php -l {} +
           composer lint
           node --check assets/js/notes.js assets/js/admin-page.js
+          bash -n scripts/deploy-release.sh
 
       # -----------------------------------------------------------------------
       # 4. Run standalone policy unit tests
@@ -70,7 +71,7 @@ jobs:
       - name: Validate required files and version alignment
         run: |
           set -euo pipefail
-          for path in penalis-notes.php uninstall.php readme.txt license.txt; do
+          for path in penalis-notes.php uninstall.php readme.txt license.txt scripts/deploy-release.sh; do
             [ -f "$path" ] || { echo "::error::Missing required file: $path"; exit 1; }
           done
 

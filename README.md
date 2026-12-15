@@ -86,15 +86,16 @@ composer check
 # PHP syntax lint across shipped & test PHP files
 find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 
-# Validate vanilla JS syntax
+# Validate vanilla JS syntax & deploy script syntax
 node --check assets/js/notes.js assets/js/admin-page.js
+bash -n scripts/deploy-release.sh
 ```
 
 ## Documentation
 
 - [Agent & Developer Orientation](./AGENTS.md) — architecture conventions, security invariants, and verification gates
 - [Changelog](./readme.txt) — release history in WordPress `readme.txt` format
-- [Release Workflow](./.github/workflows/release.yml) — pushing a `vX.Y.Z` tag validates versions, runs `php -l`, `composer lint`, `node --check`, and `php tests/run-tests.php`, builds `penalis-notes-X.Y.Z.zip` (+ `.sha256`), and publishes a GitHub Release
+- [Release Workflow](./.github/workflows/release.yml) — pushing a `vX.Y.Z` tag validates versions, runs `php -l`, `node --check`, `php tests/run-tests.php`, and `bash -n scripts/deploy-release.sh`, builds `penalis-notes-X.Y.Z.zip` (+ `.sha256`), publishes a GitHub Release, and atomically deploys to production via `scripts/deploy-release.sh`
 
 ## License
 

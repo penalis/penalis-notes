@@ -49,8 +49,9 @@ penalis-notes/
 │   ├── js/notes.js                              # Sticky note runtime (render, drag, create/edit, visibility)
 │   └── js/admin-page.js                         # All Notes console + Settings form (REST-driven)
 ├── tests/run-tests.php                          # Plain-PHP unit tests with minimal WP stubs
+├── scripts/deploy-release.sh                    # Atomic VPS release deployment script
 ├── .github/workflows/ci.yml                     # PR/push PHP 8.2 syntax, WPCS, JS lint, unit tests
-└── .github/workflows/release.yml                # Tag-triggered verify → ZIP → GitHub Releases
+└── .github/workflows/release.yml                # Tag-triggered verify → ZIP → GitHub Releases → atomic VPS deploy
 ```
 
 ### Bootstrapping (`penalis-notes.php`)
@@ -215,6 +216,7 @@ Register it in `Penalis_Notes_REST::register_routes()` under `penalis-notes/v1` 
 composer check
 find . -name '*.php' -not -path './vendor/*' -exec php -l {} +
 node --check assets/js/notes.js assets/js/admin-page.js
+bash -n scripts/deploy-release.sh
 ```
 
 `tests/run-tests.php` stubs the minimal WordPress functions it needs and covers path normalization, content/type sanitization, settings sanitization, and the permission matrix. Add tests alongside any change to these areas.
